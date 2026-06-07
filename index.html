@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кодовый замок · 2951</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0e14;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2.2rem;
+        }
+
+        /* ----- ЗАГОЛОВОК ----- */
+        .title {
+            color: #7a8a9a;
+            font-size: 0.9rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        /* ----- КОРПУС ЗАМКА ----- */
+        .lock-body {
+            background: linear-gradient(180deg, #2a2a35 0%, #1a1a25 100%);
+            border: 2px solid #4a4a55;
+            border-radius: 2rem;
+            padding: 2rem 1.8rem;
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.7),
+                inset 0 2px 8px rgba(255, 255, 255, 0.05),
+                0 0 30px rgba(100, 100, 120, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        /* Красный индикатор */
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff3333;
+            box-shadow: 0 0 12px #ff0000, 0 0 25px #ff000080;
+            transition: all 0.4s ease;
+        }
+
+        .indicator.unlocked {
+            background: #33ff55;
+            box-shadow: 0 0 18px #33ff55, 0 0 35px #33ff5580;
+        }
+
+        /* ----- БАРАБАНЫ С ЦИФРАМИ ----- */
+        .wheels {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+        }
+
+        .wheel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.15rem;
+        }
+
+        /* Кнопки-стрелки */
+        .arrow-btn {
+            background: #2a2a38;
+            border: 1px solid #4a4a58;
+            color: #999;
+            font-size: 1.4rem;
+            width: 48px;
+            height: 34px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .arrow-btn:hover {
+            background: #3a3a4a;
+            color: #d0d0d0;
+            border-color: #6a6a78;
+        }
+
+        .arrow-btn:active {
+            background: #c9a44b;
+            color: #0a0e14;
+            border-color: #c9a44b;
+            transform: scale(0.93);
+        }
+
+        /* Окошко с цифрой */
+        .digit-window {
+            background: #0d0d16;
+            border: 2px solid #3a3a48;
+            border-radius: 12px;
+            width: 52px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #e0c070;
+            text-shadow: 0 0 15px #c9a44b;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .digit-window.glow {
+            color: #ffdd88;
+            text-shadow: 0 0 25px #ffbb00;
+            border-color: #c9a44b;
+        }
+
+        /* ----- СЕКРЕТНАЯ ССЫЛКА ----- */
+        .secret-link {
+            text-decoration: none;
+            color: #f0d060;
+            font-size: 1.3rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            background: #161b22;
+            padding: 1rem 2rem;
+            border-radius: 3rem;
+            border: 2px solid #c9a44b;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            text-align: center;
+            word-break: break-all;
+            box-shadow: 0 0 30px rgba(200, 160, 60, 0.4);
+            animation: none;
+            max-width: 90vw;
+        }
+
+        .secret-link.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+            animation: linkGlow 2s infinite;
+        }
+
+        .secret-link:hover {
+            background: #1e2530;
+            border-color: #f0d060;
+            box-shadow: 0 0 45px rgba(240, 200, 60, 0.7);
+            color: #fff;
+        }
+
+        @keyframes linkGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 30px rgba(200, 160, 60, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 55px rgba(255, 180, 40, 0.8), 0 0 90px rgba(255, 150, 0, 0.4);
+            }
+        }
+
+        /* ----- КНОПКА СБРОСА ----- */
+        .reset-btn {
+            background: transparent;
+            border: 1px solid #3a3a48;
+            color: #6a6a78;
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            padding: 0.5rem 1.5rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-family: inherit;
+            text-transform: uppercase;
+        }
+
+        .reset-btn:hover {
+            color: #ccc;
+            border-color: #6a6a78;
+            background: #1a1a25;
+        }
+
+        /* Адаптив */
+        @media (max-width: 420px) {
+            .wheels {
+                gap: 0.4rem;
+            }
+            .arrow-btn {
+                width: 38px;
+                height: 28px;
+                font-size: 1.1rem;
+            }
+            .digit-window {
+                width: 42px;
+                height: 54px;
+                font-size: 1.7rem;
+            }
+            .lock-body {
+                padding: 1.5rem 1rem;
+                border-radius: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">▸ кодовый замок ◂</div>
+
+        <div class="lock-body">
+            <!-- Индикатор -->
+            <div class="indicator" id="indicator"></div>
+
+            <!-- Колёса -->
+            <div class="wheels" id="wheelsContainer">
+                <!-- Генерируется через JS -->
+            </div>
+
+            <!-- Кнопка сброса -->
+            <button class="reset-btn" id="resetBtn">↺ Сброс</button>
+        </div>
+
+        <!-- Секретная ссылка -->
+        <a
+        class="secret-link"
+        id="secretLink"
+        href="https://youtu.be/HtF_x2Swidg"
+        target="_blank"
+        rel="noopener noreferrer"
+        >
+        🔓 https://youtu.be/HtF_x2Swidg
+    </a>
+</div>
+
+<script>
+    (function() {
+        // ----- ПРАВИЛЬНЫЙ ПАРОЛЬ -----
+        const CORRECT_CODE = [2, 9, 5, 1]; // 2951
+        const DIGIT_COUNT = 4;
+
+        // Текущие значения на колёсах
+        let currentDigits = [0, 0, 0, 0];
+
+        // ----- DOM-элементы -----
+        const wheelsContainer = document.getElementById('wheelsContainer');
+        const indicator = document.getElementById('indicator');
+        const secretLink = document.getElementById('secretLink');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // ----- СОЗДАНИЕ КОЛЁС -----
+        function buildWheels() {
+            wheelsContainer.innerHTML = '';
+
+            for (let i = 0; i < DIGIT_COUNT; i++) {
+                const wheelDiv = document.createElement('div');
+                wheelDiv.className = 'wheel-container';
+
+                // Кнопка вверх
+                const upBtn = document.createElement('button');
+                upBtn.className = 'arrow-btn';
+                upBtn.innerHTML = '▲';
+                upBtn.setAttribute('aria-label', 'Увеличить цифру');
+                upBtn.addEventListener('click', () => changeDigit(i, 1));
+
+                // Окно с цифрой
+                const digitWindow = document.createElement('div');
+                digitWindow.className = 'digit-window';
+                digitWindow.id = `digit-${i}`;
+                digitWindow.textContent = currentDigits[i];
+
+                // Кнопка вниз
+                const downBtn = document.createElement('button');
+                downBtn.className = 'arrow-btn';
+                downBtn.innerHTML = '▼';
+                downBtn.setAttribute('aria-label', 'Уменьшить цифру');
+                downBtn.addEventListener('click', () => changeDigit(i, -1));
+
+                wheelDiv.appendChild(upBtn);
+                wheelDiv.appendChild(digitWindow);
+                wheelDiv.appendChild(downBtn);
+
+                wheelsContainer.appendChild(wheelDiv);
+            }
+        }
+
+        // ----- ИЗМЕНЕНИЕ ЦИФРЫ -----
+        function changeDigit(index, delta) {
+            // Если замок уже открыт — не даём крутить
+            if (secretLink.classList.contains('visible')) return;
+
+            let newVal = currentDigits[index] + delta;
+
+            // Зацикливание 0..9
+            if (newVal > 9) newVal = 0;
+            if (newVal < 0) newVal = 9;
+
+            currentDigits[index] = newVal;
+
+            // Обновляем отображение
+            const digitEl = document.getElementById(`digit-${index}`);
+            if (digitEl) {
+                digitEl.textContent = newVal;
+                // Лёгкая вспышка
+                digitEl.classList.add('glow');
+                setTimeout(() => digitEl.classList.remove('glow'), 200);
+            }
+
+            // Проверяем пароль
+            checkCode();
+        }
+
+        // ----- ПРОВЕРКА СОВПАДЕНИЯ -----
+        function checkCode() {
+            const isCorrect = currentDigits.every(
+                (digit, idx) => digit === CORRECT_CODE[idx]
+            );
+
+            if (isCorrect) {
+                unlock();
+            } else {
+                // Если было открыто — не закрываем обратно (ссылку не прячем)
+                // Но индикатор держим зелёным, только если уже открыто
+                if (!secretLink.classList.contains('visible')) {
+                    lock();
+                }
+            }
+        }
+
+        function unlock() {
+            // Индикатор зелёный
+            indicator.classList.add('unlocked');
+
+            // Показываем ссылку
+            secretLink.classList.add('visible');
+
+            // Блокируем дальнейший ввод (визуально колёса не крутятся)
+            // Уже проверяется в changeDigit()
+        }
+
+        function lock() {
+            indicator.classList.remove('unlocked');
+            secretLink.classList.remove('visible');
+        }
+
+        // ----- СБРОС -----
+        function resetLock() {
+            currentDigits = [0, 0, 0, 0];
+            for (let i = 0; i < DIGIT_COUNT; i++) {
+                const digitEl = document.getElementById(`digit-${i}`);
+                if (digitEl) {
+                    digitEl.textContent = '0';
+                }
+            }
+            lock();
+        }
+
+        // ----- ПОДДЕРЖКА КОЛЁСИКА МЫШИ НА ЦИФРАХ -----
+        function addWheelScrollSupport() {
+            // Делегирование событий колеса мыши
+            wheelsContainer.addEventListener('wheel', (e) => {
+                if (secretLink.classList.contains('visible')) return;
+
+                // Находим, над каким окном цифры находится курсор
+                const target = e.target.closest('.digit-window');
+                if (!target) return;
+
+                const id = target.id; // digit-0, digit-1...
+                const match = id.match(/^digit-(\d)$/);
+                if (!match) return;
+
+                const index = parseInt(match[1], 10);
+                e.preventDefault();
+
+                // Направление прокрутки: вверх — увеличить, вниз — уменьшить
+                const delta = e.deltaY < 0 ? 1 : -1;
+                changeDigit(index, delta);
+            }, { passive: false });
+        }
+
+        // ----- КЛАВИАТУРНАЯ НАВИГАЦИЯ (стрелки) -----
+        function addKeyboardSupport() {
+            document.addEventListener('keydown', (e) => {
+                if (secretLink.classList.contains('visible')) return;
+
+                // Определяем активный индекс (можно фокусироваться на окнах)
+                const activeEl = document.activeElement;
+                let focusedIndex = -1;
+
+                if (activeEl && activeEl.id && activeEl.id.startsWith('digit-')) {
+                    focusedIndex = parseInt(activeEl.id.split('-')[1], 10);
+                }
+
+                switch (e.key) {
+                    case 'ArrowUp':
+                        e.preventDefault();
+                        if (focusedIndex >= 0) {
+                            changeDigit(focusedIndex, 1);
+                        } else {
+                            // Если ничего не выбрано — меняем первую цифру
+                            changeDigit(0, 1);
+                            document.getElementById('digit-0')?.focus();
+                        }
+                        break;
+                    case 'ArrowDown':
+                        e.preventDefault();
+                        if (focusedIndex >= 0) {
+                            changeDigit(focusedIndex, -1);
+                        } else {
+                            changeDigit(0, -1);
+                            document.getElementById('digit-0')?.focus();
+                        }
+                        break;
+                    case 'ArrowLeft':
+                        e.preventDefault();
+                        if (focusedIndex > 0) {
+                            document.getElementById(`digit-${focusedIndex - 1}`)?.focus();
+                        } else {
+                            document.getElementById('digit-0')?.focus();
+                        }
+                        break;
+                    case 'ArrowRight':
+                        e.preventDefault();
+                        if (focusedIndex < DIGIT_COUNT - 1 && focusedIndex >= 0) {
+                            document.getElementById(`digit-${focusedIndex + 1}`)?.focus();
+                        } else if (focusedIndex === -1) {
+                            document.getElementById('digit-0')?.focus();
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            });
+
+            // Делаем окна цифр фокусируемыми
+            document.querySelectorAll('.digit-window').forEach(el => {
+                el.setAttribute('tabindex', '0');
+            });
+        }
+
+        // ----- ИНИЦИАЛИЗАЦИЯ -----
+        function init() {
+            buildWheels();
+            addWheelScrollSupport();
+            addKeyboardSupport();
+            lock();
+        }
+
+        // Сброс по кнопке
+        resetBtn.addEventListener('click', resetLock);
+
+        // Запуск
+        init();
+    })();
+</script>
+</body>
+</html>
